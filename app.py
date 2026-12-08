@@ -30,26 +30,26 @@ Swagger(
             "version": "1.0.0",
         },
         "basePath": "/",
-        "schemes": ["http"],
         "consumes": ["application/json"],
         "produces": ["application/json"],
-        "definitions": {
-            "Chamado": {
-                "type": "object",
-                "properties": {
-                    "id": {"type": "integer", "example": 1},
-                    "titulo": {"type": "string", "example": "Impressora sem conexão"},
-                    "descricao": {"type": "string", "example": "Não aparece na rede."},
-                    "solicitante": {"type": "string", "example": "Ana"},
-                    "prioridade": {"type": "string", "example": "media"},
-                    "status": {"type": "string", "example": "aberto"},
-                },
-            }
-        },
     },
 )
 
 chamados = []
+
+
+# Schema inline nas respostas para evitar referências externas no Swagger 2.0.
+CHAMADO_SCHEMA = {
+    "type": "object",
+    "properties": {
+        "id": {"type": "integer", "example": 1},
+        "titulo": {"type": "string", "example": "Impressora sem conexão"},
+        "descricao": {"type": "string", "example": "Não aparece na rede."},
+        "solicitante": {"type": "string", "example": "Ana"},
+        "prioridade": {"type": "string", "example": "media"},
+        "status": {"type": "string", "example": "aberto"},
+    },
+}
 
 
 def encontrar_chamado(chamado_id):
@@ -157,7 +157,26 @@ def listar_chamados():
         schema:
           type: array
           items:
-            $ref: '#/definitions/Chamado'
+            type: object
+            properties:
+              id:
+                type: integer
+                example: 1
+              titulo:
+                type: string
+                example: Impressora sem conexão
+              descricao:
+                type: string
+                example: Não aparece na rede.
+              solicitante:
+                type: string
+                example: Ana
+              prioridade:
+                type: string
+                example: media
+              status:
+                type: string
+                example: aberto
     """
     return jsonify(chamados), 200
 
@@ -178,7 +197,26 @@ def consultar_chamado(chamado_id):
       200:
         description: Chamado encontrado.
         schema:
-          $ref: '#/definitions/Chamado'
+          type: object
+          properties:
+            id:
+              type: integer
+              example: 1
+            titulo:
+              type: string
+              example: Impressora sem conexão
+            descricao:
+              type: string
+              example: Não aparece na rede.
+            solicitante:
+              type: string
+              example: Ana
+            prioridade:
+              type: string
+              example: media
+            status:
+              type: string
+              example: aberto
       404:
         description: Chamado não encontrado.
     """
@@ -234,7 +272,26 @@ def atualizar_chamado(chamado_id):
       200:
         description: Chamado atualizado. O identificador é preservado.
         schema:
-          $ref: '#/definitions/Chamado'
+          type: object
+          properties:
+            id:
+              type: integer
+              example: 1
+            titulo:
+              type: string
+              example: Impressora do laboratório
+            descricao:
+              type: string
+              example: Impressora sem conexão com a rede.
+            solicitante:
+              type: string
+              example: Ana
+            prioridade:
+              type: string
+              example: alta
+            status:
+              type: string
+              example: em_atendimento
       400:
         description: Corpo JSON inválido ou campos obrigatórios ausentes.
       404:
