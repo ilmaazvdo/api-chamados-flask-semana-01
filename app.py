@@ -1,7 +1,11 @@
 from flask import Flask, jsonify, request
 from flasgger import Swagger
+from werkzeug.middleware.proxy_fix import ProxyFix
 
 app = Flask(__name__)
+# Codespaces serve the app behind a reverse proxy. Honor forwarded HTTPS/host
+# headers so Swagger UI uses the externally accessible URL instead of HTTP.
+app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1)
 app.config["SWAGGER"] = {
     "title": "API de chamados de suporte",
     "uiversion": 3,
@@ -36,20 +40,6 @@ Swagger(
 )
 
 chamados = []
-
-
-# Schema inline nas respostas para evitar referências externas no Swagger 2.0.
-CHAMADO_SCHEMA = {
-    "type": "object",
-    "properties": {
-        "id": {"type": "integer", "example": 1},
-        "titulo": {"type": "string", "example": "Impressora sem conexão"},
-        "descricao": {"type": "string", "example": "Não aparece na rede."},
-        "solicitante": {"type": "string", "example": "Ana"},
-        "prioridade": {"type": "string", "example": "media"},
-        "status": {"type": "string", "example": "aberto"},
-    },
-}
 
 
 def encontrar_chamado(chamado_id):
