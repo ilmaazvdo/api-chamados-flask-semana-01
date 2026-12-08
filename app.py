@@ -33,6 +33,19 @@ Swagger(
         "schemes": ["http"],
         "consumes": ["application/json"],
         "produces": ["application/json"],
+        "definitions": {
+            "Chamado": {
+                "type": "object",
+                "properties": {
+                    "id": {"type": "integer", "example": 1},
+                    "titulo": {"type": "string", "example": "Impressora sem conexão"},
+                    "descricao": {"type": "string", "example": "Não aparece na rede."},
+                    "solicitante": {"type": "string", "example": "Ana"},
+                    "prioridade": {"type": "string", "example": "media"},
+                    "status": {"type": "string", "example": "aberto"},
+                },
+            }
+        },
     },
 )
 
@@ -264,21 +277,6 @@ def excluir_chamado(chamado_id):
         return jsonify({"mensagem": "Chamado não encontrado"}), 404
     chamados.remove(chamado)
     return "", 204
-
-
-app.config["SWAGGER"]["definitions"] = {
-    "Chamado": {
-        "type": "object",
-        "properties": {
-            "id": {"type": "integer", "example": 1},
-            "titulo": {"type": "string", "example": "Impressora sem conexão"},
-            "descricao": {"type": "string", "example": "Não aparece na rede."},
-            "solicitante": {"type": "string", "example": "Ana"},
-            "prioridade": {"type": "string", "example": "media"},
-            "status": {"type": "string", "example": "aberto"},
-        },
-    }
-}
 
 
 if __name__ == "__main__":
