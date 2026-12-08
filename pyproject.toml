@@ -1,8 +1,9 @@
 [project]
 name = "api-chamados-flask"
 version = "0.1.0"
-description = "API inicial de chamados de suporte com Flask"
+description = "API de chamados de suporte com Flask e documentação Swagger"
 requires-python = ">=3.12"
 dependencies = [
     "flask>=3.1.2,<4",
+    "flasgger>=0.9.7.1,<1",
 ]
