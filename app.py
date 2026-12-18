@@ -1,3 +1,7 @@
+import os
+import sqlite3
+from contextlib import contextmanager
+
 from flask import Flask, jsonify, request
 from flasgger import Swagger
 from werkzeug.middleware.proxy_fix import ProxyFix
@@ -30,7 +34,7 @@ Swagger(
         "swagger": "2.0",
         "info": {
             "title": "API de chamados de suporte",
-            "description": "API em memória para cadastro e gerenciamento de chamados.",
+            "description": "API com persistência SQLite para cadastro e gerenciamento de chamados.",
             "version": "1.0.0",
         },
         "basePath": "/",
@@ -39,15 +43,53 @@ Swagger(
     },
 )
 
-chamados = []
+app.config.setdefault("DATABASE", os.path.join(app.instance_path, "chamados.db"))
+
+
+@contextmanager
+def conectar_banco():
+    caminho_banco = app.config["DATABASE"]
+    os.makedirs(os.path.dirname(os.path.abspath(caminho_banco)), exist_ok=True)
+    conexao = sqlite3.connect(caminho_banco)
+    conexao.row_factory = sqlite3.Row
+    try:
+        yield conexao
+        conexao.commit()
+    except Exception:
+        conexao.rollback()
+        raise
+    finally:
+        conexao.close()
+
+
+def inicializar_banco():
+    with conectar_banco() as conexao:
+        conexao.execute(
+            """
+            CREATE TABLE IF NOT EXISTS chamados (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                titulo TEXT NOT NULL,
+                descricao TEXT NOT NULL,
+                solicitante TEXT NOT NULL,
+                status TEXT NOT NULL,
+                prioridade TEXT NOT NULL
+            )
+            """
+        )
+
+
+def chamado_para_dict(registro):
+    return dict(registro) if registro is not None else None
 
 
 def encontrar_chamado(chamado_id):
-    return next((chamado for chamado in chamados if chamado["id"] == chamado_id), None)
-
-
-def proximo_id():
-    return max((chamado["id"] for chamado in chamados), default=0) + 1
+    with conectar_banco() as conexao:
+        registro = conexao.execute(
+            "SELECT id, titulo, descricao, solicitante, status, prioridade "
+            "FROM chamados WHERE id = ?",
+            (chamado_id,),
+        ).fetchone()
+    return chamado_para_dict(registro)
 
 
 def corpo_json(campos_obrigatorios):
@@ -115,7 +157,7 @@ def cadastrar_chamado():
               example: media
     responses:
       201:
-        description: Chamado cadastrado.
+        description: Chamado cadastrado e persistido no banco SQLite.
       400:
         description: Corpo JSON inválido ou campos obrigatórios ausentes.
     """
@@ -123,15 +165,21 @@ def cadastrar_chamado():
     if erro:
         return erro
 
-    chamado = {
-        "id": proximo_id(),
-        "titulo": dados["titulo"],
-        "descricao": dados["descricao"],
-        "solicitante": dados["solicitante"],
-        "prioridade": dados["prioridade"],
-        "status": "aberto",
-    }
-    chamados.append(chamado)
+    with conectar_banco() as conexao:
+        cursor = conexao.execute(
+            "INSERT INTO chamados (titulo, descricao, solicitante, status, prioridade) "
+            "VALUES (?, ?, ?, ?, ?)",
+            (
+                dados["titulo"],
+                dados["descricao"],
+                dados["solicitante"],
+                "aberto",
+                dados["prioridade"],
+            ),
+        )
+        chamado_id = cursor.lastrowid
+
+    chamado = encontrar_chamado(chamado_id)
     return jsonify(chamado), 201
 
 
@@ -143,7 +191,7 @@ def listar_chamados():
       - Chamados
     responses:
       200:
-        description: Lista de chamados. Retorna um array vazio quando não há registros.
+        description: Lista chamados persistidos no SQLite. Sem registros, retorna um array vazio.
         schema:
           type: array
           items:
@@ -168,7 +216,12 @@ def listar_chamados():
                 type: string
                 example: aberto
     """
-    return jsonify(chamados), 200
+    with conectar_banco() as conexao:
+        registros = conexao.execute(
+            "SELECT id, titulo, descricao, solicitante, status, prioridade "
+            "FROM chamados ORDER BY id"
+        ).fetchall()
+    return jsonify([chamado_para_dict(registro) for registro in registros]), 200
 
 
 @app.get("/chamados/<int:chamado_id>")
@@ -260,7 +313,7 @@ def atualizar_chamado(chamado_id):
               example: alta
     responses:
       200:
-        description: Chamado atualizado. O identificador é preservado.
+        description: Chamado atualizado no SQLite. O identificador é preservado.
         schema:
           type: object
           properties:
@@ -296,8 +349,21 @@ def atualizar_chamado(chamado_id):
     if erro:
         return erro
 
-    for campo in campos:
-        chamado[campo] = dados[campo]
+    with conectar_banco() as conexao:
+        conexao.execute(
+            """UPDATE chamados
+               SET titulo = ?, descricao = ?, solicitante = ?, status = ?, prioridade = ?
+               WHERE id = ?""",
+            (
+                dados["titulo"],
+                dados["descricao"],
+                dados["solicitante"],
+                dados["status"],
+                dados["prioridade"],
+                chamado_id,
+            ),
+        )
+    chamado = encontrar_chamado(chamado_id)
     return jsonify(chamado), 200
 
 
@@ -315,16 +381,20 @@ def excluir_chamado(chamado_id):
         description: Identificador do chamado que será excluído.
     responses:
       204:
-        description: Chamado removido. A resposta não contém corpo.
+        description: Chamado removido do SQLite. A resposta não contém corpo.
       404:
         description: Chamado não encontrado.
     """
-    chamado = encontrar_chamado(chamado_id)
-    if chamado is None:
+    with conectar_banco() as conexao:
+        cursor = conexao.execute("DELETE FROM chamados WHERE id = ?", (chamado_id,))
+    if cursor.rowcount == 0:
         return jsonify({"mensagem": "Chamado não encontrado"}), 404
-    chamados.remove(chamado)
     return "", 204
 
 
+with app.app_context():
+    inicializar_banco()
+
+
 if __name__ == "__main__":
-    app.run(host="0.0.0.0", port=5000)
+  app.run(host="0.0.0.0", port=5000)

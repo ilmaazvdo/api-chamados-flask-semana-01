@@ -5,7 +5,7 @@
 
 ## Objetivo
 
-Projeto desenvolvido nas atividades da unidade para praticar a criação de uma API REST com Flask. Nesta etapa, a API oferece o CRUD de chamados em memória, documentação interativa com Flasgger e testes automatizados básicos.
+Projeto desenvolvido nas atividades da unidade para praticar a criação de uma API REST com Flask. A API oferece CRUD de chamados com persistência em SQLite, documentação interativa com Flasgger e testes automatizados.
 
 ## Requisitos
 
@@ -46,13 +46,17 @@ A documentação inclui exemplos de requisição, campos obrigatórios e respost
 | PUT | `/chamados/{chamado_id}` | Atualiza título, descrição, solicitante, status e prioridade, preservando o ID. |
 | DELETE | `/chamados/{chamado_id}` | Exclui um chamado; retorna 204 sem corpo. |
 
-Chamados inexistentes retornam 404 com `{"mensagem":"Chamado não encontrado"}`. Os dados ficam somente na memória do processo e são apagados ao reiniciar o servidor.
+Chamados inexistentes retornam 404 com `{"mensagem":"Chamado não encontrado"}`. Os dados são armazenados no arquivo SQLite `instance/chamados.db` e permanecem disponíveis após reiniciar o servidor. A tabela é criada automaticamente na inicialização; o SQLite é integrado ao Python e não exige dependência adicional.
 
 ## Testes
 
-Os cenários manuais solicitados pela atividade estão descritos em [`TESTES.md`](TESTES.md). Para executar também os testes automatizados:
+O roteiro manual da atividade 3 está registrado em [`TESTES.md`](TESTES.md), e a verificação de persistência SQLite da atividade 4 está em [`TESTES-ATIVIDADE4.md`](TESTES-ATIVIDADE4.md). Para executar os testes automatizados:
 
 ```bash
 uv run python -m unittest discover -s tests -v
 ```
+
+
+
+
 

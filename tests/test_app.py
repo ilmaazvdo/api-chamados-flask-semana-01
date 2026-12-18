@@ -1,15 +1,24 @@
+import json
+import os
+import subprocess
+import sys
+import tempfile
 import unittest
 
-from app import app, chamados
+from app import app, inicializar_banco
 
 
 class ChamadosApiTestCase(unittest.TestCase):
     def setUp(self):
-        chamados.clear()
+        self.diretorio_temporario = tempfile.TemporaryDirectory()
+        self.banco_anterior = app.config["DATABASE"]
+        app.config["DATABASE"] = os.path.join(self.diretorio_temporario.name, "teste.db")
+        inicializar_banco()
         self.client = app.test_client()
 
     def tearDown(self):
-        chamados.clear()
+        app.config["DATABASE"] = self.banco_anterior
+        self.diretorio_temporario.cleanup()
 
     def criar_chamado(self, titulo="Chamado de teste"):
         return self.client.post(
@@ -45,6 +54,54 @@ class ChamadosApiTestCase(unittest.TestCase):
             self.client.get(f"/chamados/{primeiro.get_json()['id']}").get_json(),
             primeiro.get_json(),
         )
+
+    def test_chamados_persistem_apos_reiniciar_processo(self):
+        script = """
+import json
+import os
+from app import app, inicializar_banco
+
+app.config['DATABASE'] = os.environ['TEST_DATABASE']
+inicializar_banco()
+cliente = app.test_client()
+if os.environ['TEST_ACTION'] == 'criar':
+    resposta = cliente.post('/chamados', json={
+        'titulo': 'Chamado persistente',
+        'descricao': 'Deve continuar disponível após reiniciar.',
+        'solicitante': 'Teste',
+        'prioridade': 'alta',
+    })
+    print(json.dumps(resposta.get_json()))
+else:
+    resposta = cliente.get('/chamados/' + os.environ['TEST_ID'])
+    print(json.dumps({'status': resposta.status_code, 'chamado': resposta.get_json()}))
+"""
+        ambiente = os.environ.copy()
+        ambiente["TEST_DATABASE"] = app.config["DATABASE"]
+        ambiente["TEST_ACTION"] = "criar"
+        diretorio_projeto = os.path.dirname(os.path.dirname(__file__))
+        criado = json.loads(
+            subprocess.check_output(
+                [sys.executable, "-c", script],
+                cwd=diretorio_projeto,
+                env=ambiente,
+                text=True,
+            )
+        )
+
+        ambiente["TEST_ACTION"] = "consultar"
+        ambiente["TEST_ID"] = str(criado["id"])
+        resultado = json.loads(
+            subprocess.check_output(
+                [sys.executable, "-c", script],
+                cwd=diretorio_projeto,
+                env=ambiente,
+                text=True,
+            )
+        )
+
+        self.assertEqual(criado["status"], "aberto")
+        self.assertEqual(resultado, {"status": 200, "chamado": criado})
 
     def test_atualizacao_preserva_id_e_nao_altera_outro_registro(self):
         primeiro = self.criar_chamado().get_json()
