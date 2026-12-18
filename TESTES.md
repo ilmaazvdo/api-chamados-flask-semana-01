@@ -7,20 +7,24 @@
 3. Execute as operações abaixo na ordem, usando os IDs retornados pelos cadastros.
 4. Não reinicie o servidor nem edite o código durante o roteiro: os dados são mantidos em memória.
 
-**Atenção:** este registro é um roteiro pronto para preenchimento. Não foi possível executar a Swagger UI nesta sessão, portanto os resultados observados estão marcados como pendentes, em vez de serem apresentados como se tivessem sido verificados.
+**Atenção:** a sequência oficial abaixo foi executada pela Swagger UI sem reiniciar o servidor durante os testes. Uma verificação adicional automatizada por HTTP está registrada separadamente ao final do arquivo.
 
 | Passo | Operação executada | Resultado esperado | Status e resultado observados | Resultado |
 | --- | --- | --- | --- | --- |
-| 1 | `GET /chamados` sem registros | HTTP 200 e `[]` | Pendente de execução manual | Pendente |
-| 2 | `POST /chamados` para cadastrar dois chamados diferentes | HTTP 201 nos dois; IDs distintos e status `aberto` | Pendente de execução manual | Pendente |
-| 3 | `GET /chamados` | HTTP 200 e os dois registros | Pendente de execução manual | Pendente |
-| 4 | `GET /chamados/{id}` para cada cadastro | HTTP 200 e dados correspondentes | Pendente de execução manual | Pendente |
-| 5 | `PUT /chamados/{id}` no primeiro cadastro | HTTP 200, mesmo ID e campos atualizados | Pendente de execução manual | Pendente |
-| 6 | Consultar os dois IDs novamente | Primeiro atualizado e segundo preservado | Pendente de execução manual | Pendente |
-| 7 | `DELETE /chamados/{id}` do primeiro cadastro | HTTP 204, sem corpo | Pendente de execução manual | Pendente |
-| 8 | Consultar o ID excluído | HTTP 404 e mensagem de não encontrado | Pendente de execução manual | Pendente |
-| 9 | `GET /chamados` | HTTP 200 e somente o segundo chamado | Pendente de execução manual | Pendente |
-| 10 | `PUT` e `DELETE` usando ID inexistente | HTTP 404 nas duas operações; registros restantes preservados | Pendente de execução manual | Pendente |
+| 1 | `GET /chamados` sem registros | HTTP 200 e `[]` | Executado pela Swagger UI na sequência atual; HTTP 200 e corpo `[]` (20:52) | Aprovado |
+| 2 | `POST /chamados` para cadastrar dois chamados diferentes | HTTP 201 nos dois; IDs distintos e status `aberto` | Dois cadastros diferentes executados: HTTP 201, IDs 1 e 2, ambos com status `aberto` | Aprovado |
+| 3 | `GET /chamados` | HTTP 200 e os dois registros | Executado pela Swagger UI na sequência atual; HTTP 200 e lista com os chamados distintos de IDs 1 e 2 | Aprovado |
+| 4 | `GET /chamados/{id}` para cada cadastro | HTTP 200 e dados correspondentes | Na sequência atual, `GET /chamados/1` e `GET /chamados/2` retornaram HTTP 200 com os dados correspondentes | Aprovado |
+| 5 | `PUT /chamados/{id}` no primeiro cadastro | HTTP 200, mesmo ID e campos atualizados | Executado pela Swagger UI: `PUT /chamados/1` retornou HTTP 200; ID preservado e campos atualizados | Aprovado |
+| 6 | Consultar os dois IDs novamente | Primeiro atualizado e segundo preservado | Pela Swagger UI, `GET /chamados/1` retornou HTTP 200 com os campos atualizados e `GET /chamados/2` retornou HTTP 200 sem alterações | Aprovado |
+| 7 | `DELETE /chamados/{id}` do primeiro cadastro | HTTP 204, sem corpo | Executado pela Swagger UI: `DELETE /chamados/1` retornou HTTP 204 sem corpo | Aprovado |
+| 8 | Consultar o ID excluído | HTTP 404 e mensagem de não encontrado | Executado pela Swagger UI: `GET /chamados/1` retornou HTTP 404 e `{"mensagem":"Chamado não encontrado"}` | Aprovado |
+| 9 | `GET /chamados` | HTTP 200 e somente o segundo chamado | Executado pela Swagger UI: HTTP 200 e somente o chamado ID 2 | Aprovado |
+| 10 | `PUT` e `DELETE` usando ID inexistente | HTTP 404 nas duas operações; registros restantes preservados | Pela Swagger UI, `PUT /chamados/999` com corpo `{}` e `DELETE /chamados/999` retornaram HTTP 404; `GET /chamados` confirmou HTTP 200 e somente o ID 2 preservado | Aprovado |
+
+## Verificação adicional da API via HTTP
+
+Em 18/12/2026, executei novamente a sequência completa contra o servidor recém-iniciado usando um cliente HTTP automatizado (não pela interface Swagger). Os dez cenários passaram: lista inicial vazia (200); dois cadastros diferentes (201, IDs 1 e 2, ambos com status `aberto`); listagem e consultas (200); atualização do ID 1 (200, ID preservado e ID 2 inalterado); exclusão do ID 1 (204 sem corpo); consulta do excluído e operações em ID inexistente (404); lista final (200) contendo apenas o ID 2. Essa verificação confirma o comportamento da API, mas não substitui a execução manual pela Swagger UI exigida no enunciado.
 
 ## Corpos JSON para o roteiro
 
