@@ -2,7 +2,7 @@
 
 ## Implementação
 
-Os endpoints mantêm o contrato REST da atividade anterior, mas agora leem e gravam os chamados no SQLite. O banco padrão é `instance/chamados.db`; a pasta e a tabela são criadas automaticamente na inicialização. Como o banco é um arquivo local, os registros permanecem depois que o servidor é reiniciado. A biblioteca `sqlite3` faz parte da biblioteca padrão do Python, portanto não é necessário instalar dependência nova.
+Os endpoints mantêm o contrato REST e leem e gravam os chamados no SQLite. O schema versionado está em `schema.sql`; o banco padrão é `instance/chamados.db`, e a pasta é criada automaticamente. A tabela pode ser inicializada explicitamente por `uv run flask --app app init-db`. Como o schema usa `CREATE TABLE IF NOT EXISTS`, repetir o comando não apaga registros. A biblioteca `sqlite3` faz parte da biblioteca padrão do Python, portanto não é necessário instalar dependência nova.
 
 ## Verificação automatizada
 
@@ -12,20 +12,20 @@ Execute a suíte com:
 uv run python -m unittest discover -s tests -v
 ```
 
-A suíte usa um banco temporário isolado e cobre as rotas CRUD, códigos HTTP, preservação do ID e de registros não relacionados, inicialização da tabela e leitura dos dados após uma nova conexão/inicialização do banco.
+A suíte usa um banco temporário isolado e cobre as rotas CRUD, códigos HTTP, preservação do ID e de registros não relacionados, persistência entre processos e execução repetida do comando de inicialização.
 
-**Resultado observado:** em 18/12/2026, `uv run python -m unittest discover -s tests -v` executou 8 testes; todos passaram (`OK`). O teste `test_chamados_persistem_apos_reiniciar_processo` cria o chamado em um processo Python e consulta o mesmo ID em outro processo, confirmando persistência real após reinicialização.
+**Resultado observado:** em 18/12/2026, `uv run python -m unittest discover -s tests -v` executou 9 testes; todos passaram (`OK`). O teste `test_chamados_persistem_apos_reiniciar_processo` cria o chamado em um processo Python e consulta o mesmo ID em outro processo, confirmando persistência após reinicialização.
 
 ## Verificação manual
 
-1. Inicie o servidor: `uv run flask --app app run --host=0.0.0.0 --port=5000`.
+1. Inicialize o banco com `uv run flask --app app init-db` e inicie o servidor: `uv run flask --app app run --host=0.0.0.0 --port=5000`.
 2. Abra `http://localhost:5000/apidocs/`.
 3. Cadastre um chamado com `POST /chamados` e anote o ID retornado.
 4. Consulte-o com `GET /chamados/{chamado_id}` e confira os dados.
 5. Pare e inicie novamente o servidor.
 6. Consulte o mesmo ID outra vez. A resposta deve continuar sendo HTTP 200 com os mesmos dados, demonstrando persistência após reinicialização.
-7. Complete os testes de atualização e exclusão na Swagger UI, se solicitados na folha da atividade.
+7. Atualize o chamado, reinicie a API e confira os novos dados; exclua-o, reinicie novamente e confira o 404. Confira também que outro chamado permanece inalterado e que GET, PUT e DELETE de um ID inexistente retornam 404.
 
-**Resultado manual:** em 18/12/2026, abri a Swagger UI e confirmei que a especificação exibida descreve persistência SQLite. Em uma instância isolada na porta 5001, executei as requisições HTTP de cadastro, atualização, consulta, exclusão e consulta de ID removido. O cadastro retornou 201; a atualização e a consulta após reiniciar o servidor retornaram 200 com os dados atualizados; a exclusão retornou 204 sem corpo; e a consulta posterior retornou 404. As operações foram feitas por HTTP, não acionando os botões “Try it out” da interface Swagger.
+**Resultado manual:** em 18/12/2026, abri a Swagger UI e conferi a especificação SQLite. Com um cliente HTTP e banco temporário, cadastrei dois chamados (IDs retornados 1 e 2), consultei e atualizei o primeiro (201 e 200), confirmei que o segundo não mudou e reiniciei o processo da API. Após o primeiro reinício, ambos continuaram disponíveis com os dados esperados. Excluí o primeiro (204 sem corpo), reiniciei novamente e confirmei que sua consulta retornou 404 com mensagem JSON, enquanto o segundo permaneceu disponível. GET, PUT e DELETE de outro ID ausente também retornaram 404. A interface Swagger foi aberta, mas as requisições de operação foram executadas pelo cliente HTTP, não pelos botões “Try it out”.
 
-> O PDF da atividade 4 recebido nesta conversa só informa o título “CRUD persistido em SQLite”; não expõe o restante do enunciado ou critérios específicos. Este roteiro valida persistência e CRUD, mas deve ser ajustado caso a folha peça campos, organização de arquivos ou operações adicionais.
+O registro detalhado do roteiro da atividade, incluindo a execução pela Swagger UI da atividade 3, está em `TESTES.md`.

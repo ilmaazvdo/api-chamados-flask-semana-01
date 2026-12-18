@@ -65,3 +65,20 @@ Atualização do primeiro chamado (substitua o ID pelo retornado no cadastro):
 ## Testes automatizados
 
 Os testes do repositório verificam os principais resultados HTTP, a preservação de IDs, a exclusão, o isolamento entre registros e os endpoints Swagger. Execute com `uv run python -m unittest discover -s tests -v`.
+
+## Registro dos testes da Atividade 4 — SQLite
+
+Em 18/12/2026, validei a versão persistida com um cliente HTTP local e a Swagger UI. Os IDs usados foram lidos das respostas do cadastro (nesta execução com banco temporário, a API retornou 1 e 2; não foram presumidos). Para os checkpoints de persistência, encerrei e iniciei novamente o processo da API mantendo o mesmo arquivo SQLite.
+
+| Verificação | Resultado observado | Resultado |
+| --- | --- | --- |
+| Especificação e interface Swagger | `/apidocs/` e `/apispec_1.json` responderam HTTP 200; a descrição informa persistência SQLite. | Aprovado |
+| Dois cadastros | Ambos retornaram HTTP 201 e `status: aberto`, com IDs diferentes retornados pela API. | Aprovado |
+| Listagem e consultas | HTTP 200; a lista continha os dois registros e cada consulta individual retornou os dados correspondentes. | Aprovado |
+| Atualização e isolamento | PUT do primeiro ID retornou HTTP 200, preservou o ID e os campos enviados; o segundo registro permaneceu inalterado. | Aprovado |
+| Persistência após reiniciar depois do cadastro/atualização | Depois de reiniciar a API, GET dos dois IDs retornou HTTP 200; o primeiro manteve os dados atualizados e o segundo continuou sem alterações. | Aprovado |
+| Exclusão e persistência após reiniciar | DELETE do primeiro ID retornou HTTP 204 sem corpo. Após reiniciar a API, GET desse ID retornou HTTP 404 com mensagem JSON; o segundo chamado continuou disponível. | Aprovado |
+| IDs inexistentes | GET, PUT e DELETE de um ID ausente retornaram HTTP 404 com mensagem JSON. | Aprovado |
+| Inicialização repetida com registro existente | O teste automatizado invocou `init-db` após cadastrar um chamado no banco temporário; o comando terminou com sucesso e o registro continuou disponível. | Aprovado |
+
+Os testes automatizados da atividade 4 também foram executados com `uv run python -m unittest discover -s tests -v`: **9 testes passaram** (`OK`), incluindo persistência entre processos e execução repetida do comando `init-db`. O comando `uv run flask --app app init-db` também foi executado duas vezes consecutivas no banco local. O smoke test HTTP foi executado na instância isolada, sem acionar os botões “Try it out”; a interface Swagger foi aberta e a especificação conferida.

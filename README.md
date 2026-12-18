@@ -5,7 +5,7 @@
 
 ## Objetivo
 
-Projeto desenvolvido nas atividades da unidade para praticar a criação de uma API REST com Flask. A API oferece CRUD de chamados com persistência em SQLite, documentação interativa com Flasgger e testes automatizados.
+API REST em Flask para cadastro e gerenciamento de chamados, com persistência em SQLite, documentação interativa Flasgger e testes automatizados.
 
 ## Requisitos
 
@@ -14,47 +14,78 @@ Projeto desenvolvido nas atividades da unidade para praticar a criação de uma 
 
 ## Instalação
 
-Na raiz do repositório, instale as dependências:
+Clone o repositório, entre na pasta do projeto e sincronize as dependências travadas:
 
 ```bash
 uv sync --locked
 ```
 
-## Como executar
+## Inicialização do banco
+
+Crie a pasta `instance/` e a tabela a partir do schema versionado:
+
+```bash
+uv run flask --app app init-db
+```
+
+O comando é seguro para executar novamente: usa `CREATE TABLE IF NOT EXISTS` e não apaga registros existentes. O schema está em `schema.sql`; o banco local fica em `instance/chamados.db`, pasta ignorada pelo Git. A API também garante a criação da tabela ao iniciar.
+
+## Iniciar a API
 
 ```bash
 uv run flask --app app run --host=0.0.0.0 --port=5000
 ```
 
-A API fica disponível em `http://localhost:5000`. No Codespaces, use a porta 5000 encaminhada pelo ambiente.
+A API fica disponível em `http://localhost:5000`. Documentação Swagger UI: `http://localhost:5000/apidocs/`. Especificação: `http://localhost:5000/apispec_1.json`.
 
-## Documentação interativa
+## Operações
 
-- Swagger UI: `http://localhost:5000/apidocs/`
-- Especificação Swagger 2.0: `http://localhost:5000/apispec_1.json`
-
-A documentação inclui exemplos de requisição, campos obrigatórios e respostas previstas.
-
-## Endpoints
-
-| Método | Caminho | Descrição |
+| Método | Rota | Comportamento |
 | --- | --- | --- |
-| GET | `/` | Confere se a API está em funcionamento. |
-| POST | `/chamados` | Cadastra chamado com título, descrição, solicitante e prioridade. O status inicial é `aberto`. |
-| GET | `/chamados` | Lista os chamados cadastrados; sem registros, retorna `[]`. |
-| GET | `/chamados/{chamado_id}` | Consulta um chamado por ID. |
-| PUT | `/chamados/{chamado_id}` | Atualiza título, descrição, solicitante, status e prioridade, preservando o ID. |
-| DELETE | `/chamados/{chamado_id}` | Exclui um chamado; retorna 204 sem corpo. |
+| POST | `/chamados` | Cadastra chamado com status inicial `aberto`; retorna 201 e o chamado criado. |
+| GET | `/chamados` | Lista os chamados; retorna `[]` quando não há registros. |
+| GET | `/chamados/<id>` | Consulta pelo ID; retorna 404 JSON se não existir. |
+| PUT | `/chamados/<id>` | Atualiza os campos e preserva o ID; retorna 404 JSON se não existir. |
+| DELETE | `/chamados/<id>` | Exclui; retorna 204 sem corpo ou 404 JSON se não existir. |
 
-Chamados inexistentes retornam 404 com `{"mensagem":"Chamado não encontrado"}`. Os dados são armazenados no arquivo SQLite `instance/chamados.db` e permanecem disponíveis após reiniciar o servidor. A tabela é criada automaticamente na inicialização; o SQLite é integrado ao Python e não exige dependência adicional.
+Chamados contêm `id`, `titulo`, `descricao`, `solicitante`, `prioridade` e `status`. Consultas e alterações utilizam SQLite; os dados sobrevivem à reinicialização da API.
+
+### Exemplo de cadastro — POST `/chamados`
+
+```json
+{
+	"titulo": "Impressora sem conexão",
+	"descricao": "A impressora do laboratório não aparece na rede.",
+	"solicitante": "Ana",
+	"prioridade": "media"
+}
+```
+
+O servidor gera o ID e define o status inicial como `aberto`.
+
+### Exemplo de atualização — PUT `/chamados/<id>`
+
+Use o ID retornado pelo cadastro:
+
+```json
+{
+	"titulo": "Impressora do laboratório",
+	"descricao": "A impressora voltou a aparecer, mas continua sem imprimir.",
+	"solicitante": "Ana",
+	"prioridade": "alta",
+	"status": "em_atendimento"
+}
+```
 
 ## Testes
 
-O roteiro manual da atividade 3 está registrado em [`TESTES.md`](TESTES.md), e a verificação de persistência SQLite da atividade 4 está em [`TESTES-ATIVIDADE4.md`](TESTES-ATIVIDADE4.md). Para executar os testes automatizados:
+Execute a suíte automatizada:
 
 ```bash
 uv run python -m unittest discover -s tests -v
 ```
+
+O roteiro e os resultados das atividades 3 e 4 estão em [TESTES.md](TESTES.md). A documentação complementar da implementação SQLite está em [TESTES-ATIVIDADE4.md](TESTES-ATIVIDADE4.md).
 
 
 

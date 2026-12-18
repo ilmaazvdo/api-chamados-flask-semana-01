@@ -1,6 +1,7 @@
 import os
 import sqlite3
 from contextlib import contextmanager
+from pathlib import Path
 
 from flask import Flask, jsonify, request
 from flasgger import Swagger
@@ -64,18 +65,15 @@ def conectar_banco():
 
 def inicializar_banco():
     with conectar_banco() as conexao:
-        conexao.execute(
-            """
-            CREATE TABLE IF NOT EXISTS chamados (
-                id INTEGER PRIMARY KEY AUTOINCREMENT,
-                titulo TEXT NOT NULL,
-                descricao TEXT NOT NULL,
-                solicitante TEXT NOT NULL,
-                status TEXT NOT NULL,
-                prioridade TEXT NOT NULL
-            )
-            """
-        )
+        schema = Path(__file__).with_name("schema.sql").read_text(encoding="utf-8")
+        conexao.executescript(schema)
+
+
+@app.cli.command("init-db")
+def inicializar_banco_comando():
+    """Cria a tabela de chamados sem apagar os dados existentes."""
+    inicializar_banco()
+    print("Banco de dados inicializado.")
 
 
 def chamado_para_dict(registro):
@@ -397,4 +395,4 @@ with app.app_context():
 
 
 if __name__ == "__main__":
-  app.run(host="0.0.0.0", port=5000)
+    app.run(host="0.0.0.0", port=5000)

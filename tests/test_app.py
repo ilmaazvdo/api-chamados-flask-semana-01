@@ -42,6 +42,16 @@ class ChamadosApiTestCase(unittest.TestCase):
         self.assertEqual(resposta.status_code, 200)
         self.assertEqual(resposta.get_json(), [])
 
+    def test_comando_init_db_preserva_chamados_existentes(self):
+        chamado = self.criar_chamado().get_json()
+
+        resultado = app.test_cli_runner().invoke(args=["init-db"])
+
+        self.assertEqual(resultado.exit_code, 0)
+        self.assertEqual(
+            self.client.get(f"/chamados/{chamado['id']}").get_json(), chamado
+        )
+
     def test_cadastro_consulta_e_listagem(self):
         primeiro = self.criar_chamado()
         segundo = self.criar_chamado("Outro chamado")
